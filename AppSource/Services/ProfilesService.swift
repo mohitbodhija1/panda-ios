@@ -36,18 +36,24 @@ final class ProfilesService {
     /// sent to the server — so callers can update one field at a time
     /// without clobbering the others. Use a dedicated helper if you ever
     /// need to explicitly clear a column to NULL.
-    func updateMe(fullName: String? = nil, username: String? = nil, avatarUrl: String? = nil) async throws -> ProfileDTO {
+    func updateMe(fullName: String? = nil,
+                  username: String? = nil,
+                  avatarUrl: String? = nil,
+                  phone: String?? = nil) async throws -> ProfileDTO
+    {
         guard let userId = await SupabaseProvider.currentUserId() else { throw AppError.notAuthenticated }
 
         struct Patch: Encodable {
             let fullName: String?
             let username: String?
             let avatarUrl: String?
+            let phone: String??
 
             enum CodingKeys: String, CodingKey {
                 case fullName = "full_name"
                 case username
                 case avatarUrl = "avatar_url"
+                case phone
             }
 
             func encode(to encoder: Encoder) throws {
@@ -55,11 +61,18 @@ final class ProfilesService {
                 if let fullName { try c.encode(fullName, forKey: .fullName) }
                 if let username { try c.encode(username, forKey: .username) }
                 if let avatarUrl { try c.encode(avatarUrl, forKey: .avatarUrl) }
+                if let phone {
+                    if let phone {
+                        try c.encode(phone, forKey: .phone)
+                    } else {
+                        try c.encodeNil(forKey: .phone)
+                    }
+                }
             }
         }
 
         return try await db.from("profiles")
-            .update(Patch(fullName: fullName, username: username, avatarUrl: avatarUrl))
+            .update(Patch(fullName: fullName, username: username, avatarUrl: avatarUrl, phone: phone))
             .eq("id", value: userId)
             .select()
             .single()

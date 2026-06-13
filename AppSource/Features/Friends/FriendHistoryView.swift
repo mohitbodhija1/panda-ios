@@ -23,6 +23,7 @@ struct FriendHistoryView: View {
     /// Per-row busy flag while we fetch the full `ExpenseDTO` from the
     /// row's `entryId`, so the user gets feedback on tap.
     @State private var loadingExpenseId: UUID?
+    @State private var isSettling: Bool = false
     @Environment(\.dismiss) private var dismiss
 
     init(friend: FriendRowItem) {
@@ -67,11 +68,21 @@ struct FriendHistoryView: View {
             .scrollDismissesKeyboardForForms()
             .refreshable { await vm.load() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                PrimaryButton(title: "Add Expense") { showAddExpense = true }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 10)
-                    .padding(.bottom, 12)
-                    .background(AppColor.bgTop)
+                VStack(spacing: 10) {
+                    if !vm.isSettled {
+                        PrimaryButton(title: isSettling ? "Settling…" : "Settle") {
+                            settleUp()
+                        }
+                        .disabled(isSettling)
+                        .opacity(isSettling ? 0.7 : 1)
+                    }
+
+                    PrimaryButton(title: "Add Expense") { showAddExpense = true }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                .padding(.bottom, 12)
+                .background(AppColor.bgTop)
             }
         }
         .task { await vm.load() }
@@ -100,6 +111,20 @@ struct FriendHistoryView: View {
             do {
                 let dto = try await ExpensesService.shared.fetch(id: entry.id)
                 editingExpense = dto
+            } catch {
+                vm.errorMessage = AppError.wrap(error).errorDescription
+            }
+        }
+    }
+
+    private func settleUp() {
+        guard !isSettling, vm.balance != 0 else { return }
+        isSettling = true
+        Task {
+            defer { isSettling = false }
+            do {
+                try await vm.settleUp()
+                NotificationCenter.default.post(name: .expenseDidMutate, object: nil)
             } catch {
                 vm.errorMessage = AppError.wrap(error).errorDescription
             }
@@ -270,8 +295,9 @@ private struct FriendLedgerRow: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(AppColor.chipBlue)
                     .frame(width: 44, height: 44)
-                Text(iconText)
-                    .font(.system(size: 22))
+                Image(systemName: iconName)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(AppColor.pandaBlue)
             }
 
             VStack(alignment: .leading, spacing: 2) {
@@ -311,10 +337,8 @@ private struct FriendLedgerRow: View {
         )
     }
 
-    private var iconText: String {
-        if entry.kind == .settlement { return "✅" }
-        if let e = entry.emoji, !e.isEmpty { return e }
-        return "💸"
+    private var iconName: String {
+        entry.kind == .settlement ? "checkmark.seal.fill" : "receipt.fill"
     }
 
     private var subtitle: String {

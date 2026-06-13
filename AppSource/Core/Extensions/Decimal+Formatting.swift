@@ -3,16 +3,16 @@
 //  PandaSplit - Bill Splitter & Group Expense Tracker
 //
 //  Shared currency formatting helpers used across rows, cards, and balance
-//  widgets. Kept locale-aware but defaulted to USD so the UI looks consistent
+//  widgets. Kept locale-aware but defaulted to INR so the UI looks consistent
 //  while the multi-currency work is still in progress.
 //
 
 import Foundation
 
 extension Decimal {
-    /// `$1,234.56` style. Currency code is overridable (defaults to USD to
+    /// Currency style. Currency code is overridable (defaults to INR to
     /// match the design system used in the mocks).
-    func currencyString(code: String = "USD") -> String {
+    func currencyString(code: String = "INR") -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = code

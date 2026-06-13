@@ -31,6 +31,13 @@ struct AddFriendView: View {
                         .scaledToFit()
                         .frame(height: 190)
 
+                    Picker("Invite by", selection: inviteModeBinding) {
+                        ForEach(AddFriendViewModel.InviteMode.allCases) { mode in
+                            Text(mode.rawValue).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
                     PhotosPicker(selection: $photoPickerItem, matching: .images, photoLibrary: .shared()) {
                         AvatarPickerCircle(avatarData: avatarPreviewData)
                     }
@@ -55,24 +62,27 @@ struct AddFriendView: View {
                             text: Binding(get: { vm.name }, set: { vm.name = $0 }),
                             autocap: .words
                         )
-                        TintedFormRowField(
-                            icon: "envelope.fill",
-                            tint: AppColor.avatarTintE,
-                            title: "Email Address",
-                            placeholder: "Enter friend's email",
-                            text: Binding(get: { vm.email }, set: { vm.email = $0 }),
-                            keyboard: .emailAddress,
-                            autocap: .never
-                        )
-                        TintedFormRowField(
-                            icon: "phone.fill",
-                            tint: AppColor.avatarTintD,
-                            title: "Phone Number (Optional)",
-                            placeholder: "Add phone number",
-                            text: Binding(get: { vm.phone }, set: { vm.phone = $0 }),
-                            keyboard: .phonePad,
-                            autocap: .never
-                        )
+                        if vm.inviteMode == .email {
+                            TintedFormRowField(
+                                icon: "envelope.fill",
+                                tint: AppColor.avatarTintE,
+                                title: "Email Address",
+                                placeholder: "Enter friend's email",
+                                text: Binding(get: { vm.email }, set: { vm.email = $0 }),
+                                keyboard: .emailAddress,
+                                autocap: .never
+                            )
+                        } else {
+                            TintedFormRowField(
+                                icon: "phone.fill",
+                                tint: AppColor.avatarTintD,
+                                title: "Phone Number",
+                                placeholder: "+91 98765 43210",
+                                text: Binding(get: { vm.phone }, set: { vm.phone = $0 }),
+                                keyboard: .phonePad,
+                                autocap: .never
+                            )
+                        }
                     }
 
                     if let message = vm.errorMessage {
@@ -94,7 +104,7 @@ struct AddFriendView: View {
                         Task {
                             if await vm.submit() {
                                 withAnimation {
-                                    successToastMessage = "Invite sent successfully"
+                                    successToastMessage = vm.successMessage
                                 }
                                 try? await Task.sleep(for: .seconds(1.3))
                                 dismiss()
@@ -156,6 +166,13 @@ struct AddFriendView: View {
 
             Color.clear.frame(width: 40, height: 40)
         }
+    }
+
+    private var inviteModeBinding: Binding<AddFriendViewModel.InviteMode> {
+        Binding(
+            get: { vm.inviteMode },
+            set: { vm.inviteMode = $0 }
+        )
     }
 
     private func successToast(message: String) -> some View {

@@ -146,8 +146,13 @@ final class FriendsService {
             let delivered: Bool?
         }
 
-        guard channel == .email else {
-            throw AppError.server("Email invites are sent by email only right now.")
+        let trimmedTarget = target.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if channel == .phone {
+            _ = try await db
+                .rpc("rpc_invite_friend", params: Args(channel: channel.rawValue, target: trimmedTarget))
+                .execute()
+            return
         }
 
         let session: Session
@@ -166,7 +171,7 @@ final class FriendsService {
                         "Authorization": "Bearer \(session.accessToken)",
                         "apikey": SupabaseEnvironment.anonKey,
                     ],
-                    body: Args(channel: channel.rawValue, target: target.trimmingCharacters(in: .whitespacesAndNewlines))
+                    body: Args(channel: channel.rawValue, target: trimmedTarget)
                 )
             )
 

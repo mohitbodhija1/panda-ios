@@ -23,6 +23,7 @@ final class FriendHistoryViewModel {
     var errorMessage: String?
 
     private let friendsService = FriendsService.shared
+    private let settlementsService = SettlementsService.shared
 
     init(friend: FriendRowItem) {
         self.friend = friend
@@ -64,5 +65,29 @@ final class FriendHistoryViewModel {
         } catch {
             errorMessage = AppError.wrap(error).errorDescription
         }
+    }
+
+    func settleUp() async throws {
+        guard let me = await SupabaseProvider.currentUserId() else {
+            throw AppError.notAuthenticated
+        }
+        guard balance != 0 else { return }
+
+        let amount = balance < 0 ? -balance : balance
+        let payerId = balance > 0 ? friend.id : me
+        let payeeId = balance > 0 ? me : friend.id
+
+        _ = try await settlementsService.settle(
+            SettleUpInput(
+                group_id: nil,
+                payer_id: payerId,
+                payee_id: payeeId,
+                amount: amount,
+                currency: currency,
+                method: .cash,
+                note: nil
+            )
+        )
+        await load()
     }
 }

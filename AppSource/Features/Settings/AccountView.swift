@@ -59,6 +59,16 @@ struct AccountView: View {
                             )
                         }
 
+                        TintedFormRowField(
+                            icon: "phone.fill",
+                            tint: AppColor.avatarTintE,
+                            title: "Phone",
+                            placeholder: "+91 98765 43210",
+                            text: Binding(get: { vm.phone }, set: { vm.phone = $0 }),
+                            keyboard: .phonePad,
+                            autocap: .never
+                        )
+
                         if let username = vm.username, !username.isEmpty {
                             TintedFormRow(
                                 icon: "at",
