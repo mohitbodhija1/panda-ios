@@ -15,6 +15,9 @@ struct GroupMemberRowItem: Identifiable, Hashable {
     let avatarTint: Color
     let role: GroupMemberRole
     let isCurrentUser: Bool
+    let paidExpenseCount: Int
+    let paidExpenseTotal: Decimal
+    let paidExpenseCurrency: String
 }
 
 @Observable
@@ -83,16 +86,21 @@ final class GroupDetailViewModel {
 
             let memberProfiles = try await fetchProfiles(ids: ms.map(\.userId))
             let profileById = Dictionary(uniqueKeysWithValues: memberProfiles.map { ($0.id, $0) })
+            let expensesByPayer = Dictionary(grouping: es, by: \.paidBy)
 
             members = ms
                 .map { m in
                     let profile = profileById[m.userId]
+                    let paidExpenses = expensesByPayer[m.userId] ?? []
                     return GroupMemberRowItem(
                         id: m.userId,
                         name: profile?.displayName ?? "Member",
                         avatarTint: AppColor.tint(for: m.userId),
                         role: m.role,
-                        isCurrentUser: m.userId == meId
+                        isCurrentUser: m.userId == meId,
+                        paidExpenseCount: paidExpenses.count,
+                        paidExpenseTotal: paidExpenses.reduce(Decimal(0)) { $0 + $1.amount },
+                        paidExpenseCurrency: group.currency
                     )
                 }
                 .sorted { lhs, rhs in
@@ -111,7 +119,6 @@ final class GroupDetailViewModel {
                 return ExpenseRowItem(
                     id: e.id,
                     title: e.title,
-                    emoji: e.emoji ?? "💸",
                     subtitle: "Paid by \(payerName) · \(RelativeDateFormatters.short(fromISODay: e.expenseDate))",
                     amount: e.amount,
                     currency: e.currency

@@ -256,7 +256,7 @@ struct GroupDetailView: View {
                 Text(member.isCurrentUser ? "\(member.name) (You)" : member.name)
                     .font(AppFont.rowTitle)
                     .foregroundStyle(AppColor.textPrimary)
-                Text(member.role == .owner ? "Owner" : "Member")
+                Text(memberExpenseSummary(member))
                     .font(AppFont.rowSubtitle)
                     .foregroundStyle(AppColor.textSecondary)
             }
@@ -301,5 +301,11 @@ struct GroupDetailView: View {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(AppColor.cardHairline, lineWidth: 1)
         )
+    }
+
+    private func memberExpenseSummary(_ member: GroupMemberRowItem) -> String {
+        guard member.paidExpenseCount > 0 else { return "No expenses paid" }
+        let countLabel = member.paidExpenseCount == 1 ? "1 expense" : "\(member.paidExpenseCount) expenses"
+        return "Paid \(countLabel) · \(member.paidExpenseTotal.currencyString(code: member.paidExpenseCurrency))"
     }
 }

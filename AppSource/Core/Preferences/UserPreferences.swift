@@ -17,7 +17,7 @@ enum UserPreferences {
         static let defaultCurrency = "pandasplit.defaultCurrency"
     }
 
-    static let fallbackCurrency = "USD"
+    static let fallbackCurrency = "INR"
 
     /// Synchronous read for non-SwiftUI call sites. Views should prefer the
     /// `@AppStorage` wrapper below for reactive updates.

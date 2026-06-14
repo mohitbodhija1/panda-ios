@@ -14,8 +14,9 @@ struct ExpenseRow: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(AppColor.chipBlue)
                     .frame(width: 44, height: 44)
-                Text(expense.emoji)
-                    .font(.system(size: 22))
+                Image(systemName: "receipt.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(AppColor.pandaBlue)
             }
 
             VStack(alignment: .leading, spacing: 2) {

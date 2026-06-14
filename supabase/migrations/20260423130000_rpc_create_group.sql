@@ -19,7 +19,7 @@ declare
     member_id    uuid;
     name_in      text := nullif(btrim(coalesce(payload ->> 'name', '')), '');
     desc_in      text := nullif(btrim(coalesce(payload ->> 'description', '')), '');
-    currency_in  text := upper(coalesce(nullif(payload ->> 'default_currency', ''), 'USD'));
+    currency_in  text := upper(coalesce(nullif(payload ->> 'default_currency', ''), 'INR'));
 begin
     if me is null then
         raise exception 'auth required' using errcode = '28000';

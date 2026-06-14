@@ -73,7 +73,7 @@ begin
         nullif(payload ->> 'emoji', ''),
         (payload ->> 'category_id')::smallint,
         amount,
-        coalesce(payload ->> 'currency', 'USD'),
+        coalesce(payload ->> 'currency', 'INR'),
         payload_paid_by,
         coalesce((payload ->> 'expense_date')::date, current_date),
         split_type,

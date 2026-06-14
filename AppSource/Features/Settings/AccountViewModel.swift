@@ -31,6 +31,7 @@ final class AccountViewModel {
     /// Email/username are shown read-only on the screen for context.
     var email: String?
     var username: String?
+    var phone: String = ""
 
     var isLoading: Bool = false
     var isSaving: Bool = false
@@ -39,13 +40,15 @@ final class AccountViewModel {
 
     private let profiles = ProfilesService.shared
     private var initialFullName: String = ""
+    private var initialPhone: String = ""
 
     var canSave: Bool {
         guard !isSaving else { return false }
         let trimmed = fullName.trimmingCharacters(in: .whitespacesAndNewlines)
         let nameChanged = trimmed != initialFullName
+        let phoneChanged = phone.trimmingCharacters(in: .whitespacesAndNewlines) != initialPhone
         let avatarChanged = pendingAvatarData != nil
-        return !trimmed.isEmpty && (nameChanged || avatarChanged)
+        return !trimmed.isEmpty && (nameChanged || phoneChanged || avatarChanged)
     }
 
     func load() async {
@@ -100,7 +103,8 @@ final class AccountViewModel {
             let updated = try await profiles.updateMe(
                 fullName: trimmedName,
                 username: nil,
-                avatarUrl: nextAvatarUrl
+                avatarUrl: nextAvatarUrl,
+                phone: .some(try PhoneNumberNormalizer.normalize(phone))
             )
 
             applyServerProfile(updated)
@@ -108,7 +112,7 @@ final class AccountViewModel {
             didSaveAt = Date()
             return true
         } catch {
-            errorMessage = AppError.wrap(error).errorDescription
+            errorMessage = friendlyMessage(for: error)
             return false
         }
     }
@@ -119,5 +123,20 @@ final class AccountViewModel {
         savedAvatarUrl = p.avatarUrl
         email = p.email
         username = p.username
+        phone = p.phone ?? ""
+        initialPhone = phone
+    }
+
+    private func friendlyMessage(for error: Error) -> String {
+        let wrapped = AppError.wrap(error)
+        let message = wrapped.errorDescription ?? "Could not save account changes."
+        let lower = message.lowercased()
+        if lower.contains("profiles_phone_key")
+            || lower.contains("duplicate key")
+            || lower.contains("unique constraint")
+        {
+            return "That phone number is already used by another account."
+        }
+        return message
     }
 }

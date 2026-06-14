@@ -71,20 +71,6 @@ struct AddExpenseView: View {
                             autocap: .words
                         )
                         TintedFormRowField(
-                            icon: "face.smiling",
-                            tint: AppColor.avatarTintC,
-                            title: "Emoji",
-                            placeholder: "💸",
-                            text: Binding(get: { vm.emoji }, set: { vm.emoji = String($0.prefix(2)) }),
-                            autocap: .never
-                        )
-                        CurrencyPickerRow(
-                            icon: "dollarsign.circle",
-                            tint: AppColor.avatarPink,
-                            title: "Currency",
-                            code: Binding(get: { vm.currency }, set: { vm.currency = $0 })
-                        )
-                        TintedFormRowField(
                             icon: "banknote.fill",
                             tint: AppColor.avatarPink,
                             title: "Amount (\(vm.currency))",
@@ -190,11 +176,7 @@ struct AddExpenseView: View {
         .keyboardDismissToolbar()
         .task { await vm.load() }
         .onChange(of: vm.selectedGroupId) { _, _ in
-            vm.syncCurrencyWithSelectedGroup()
             Task { await vm.loadMembers() }
-        }
-        .onChange(of: vm.selectedFriendId) { _, _ in
-            vm.syncCurrencyWithSelectedFriend()
         }
         .confirmationDialog("Choose a group", isPresented: $showGroupPicker, titleVisibility: .visible) {
             ForEach(vm.availableGroups) { g in

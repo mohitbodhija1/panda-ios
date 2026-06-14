@@ -27,7 +27,6 @@ final class AddExpenseViewModel {
     var mode: ExpenseTarget = .group
 
     var title: String = ""
-    var emoji: String = "💸"
     var amountText: String = ""
     var notes: String = ""
     /// Friends-mode distribution (exact amounts). Used only in create mode.
@@ -145,21 +144,19 @@ final class AddExpenseViewModel {
             mode = .friends
             selectedFriendId = friend.id
             availableFriends = [friend]
-            currency = friend.currency
             return
         }
         if let g = preselectedGroup {
             mode = .group
             availableGroups = [g]
             selectedGroupId = g.id
-            currency = g.currency
         }
     }
 
     /// Edit-mode initializer. Pre-fills every form field from the existing
-    /// expense and locks the target so users can only tweak title / amount
-    /// / emoji / currency / notes without accidentally changing the
-    /// participants. `friendHint` lets callers pass the counterparty
+    /// expense and locks the target so users can tweak title / amount /
+    /// notes without accidentally changing the participants or currency.
+    /// `friendHint` lets callers pass the counterparty
     /// `FriendRowItem` so the row label reads as a name instead of an id.
     init(editingExpense expense: ExpenseDTO,
          friendHint: FriendRowItem? = nil,
@@ -172,7 +169,6 @@ final class AddExpenseViewModel {
 
         self.title = expense.title
         self.notes = expense.notes ?? ""
-        self.emoji = expense.emoji ?? "💸"
         self.amountText = NSDecimalNumber(decimal: expense.amount).stringValue
         self.currency = expense.currency
 
@@ -290,7 +286,6 @@ final class AddExpenseViewModel {
             }
             if mode == .group, selectedGroupId == nil {
                 selectedGroupId = availableGroups.first?.id
-                syncCurrencyWithSelectedGroup()
             }
         } catch {
             errorMessage = AppError.wrap(error).errorDescription
@@ -316,7 +311,6 @@ final class AddExpenseViewModel {
             availableFriends = rows
             if mode == .friends, selectedFriendId == nil {
                 selectedFriendId = rows.first?.id
-                syncCurrencyWithSelectedFriend()
             }
         } catch {
             errorMessage = AppError.wrap(error).errorDescription
@@ -331,11 +325,9 @@ final class AddExpenseViewModel {
         switch newMode {
         case .group:
             if selectedGroupId == nil { selectedGroupId = availableGroups.first?.id }
-            syncCurrencyWithSelectedGroup()
             Task { await loadMembers() }
         case .friends:
             if selectedFriendId == nil { selectedFriendId = availableFriends.first?.id }
-            syncCurrencyWithSelectedFriend()
             seedEqualFriendSplitIfNeeded()
         }
     }
@@ -401,18 +393,6 @@ final class AddExpenseViewModel {
         }
         let mine = (amount - clampedFriend).rounded(scale: 2)
         myShareText = NSDecimalNumber(decimal: mine).stringValue
-    }
-
-    /// When the user picks a different group, align the default currency with
-    /// that group. Users can still override via the picker afterwards.
-    func syncCurrencyWithSelectedGroup() {
-        guard mode == .group, let group = selectedGroup else { return }
-        currency = group.currency
-    }
-
-    func syncCurrencyWithSelectedFriend() {
-        guard mode == .friends, let friend = selectedFriend else { return }
-        currency = friend.currency
     }
 
     func loadMembers() async {
@@ -498,7 +478,7 @@ final class AddExpenseViewModel {
             group_id: groupId,
             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
             notes: notes.isEmpty ? nil : notes,
-            emoji: emoji,
+            emoji: nil,
             category_id: nil,
             amount: amount,
             currency: currency,
@@ -526,7 +506,7 @@ final class AddExpenseViewModel {
             expense_id: expenseId,
             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
             notes: notes.isEmpty ? nil : notes,
-            emoji: emoji,
+            emoji: nil,
             amount: amount,
             currency: currency,
             expense_date: lockedExpenseDate ?? String(ISO8601DateFormatter().string(from: Date()).prefix(10)),

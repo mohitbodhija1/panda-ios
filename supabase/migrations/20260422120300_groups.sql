@@ -9,7 +9,7 @@ create table if not exists public.groups (
     name                text not null check (length(btrim(name)) between 1 and 80),
     description         text,
     avatar_url          text,
-    default_currency    char(3) not null default 'USD' references public.currencies(code),
+    default_currency    char(3) not null default 'INR' references public.currencies(code),
     created_by          uuid    not null references public.profiles(id) on delete restrict,
     is_archived         boolean not null default false,
     created_at          timestamptz not null default now(),

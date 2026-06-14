@@ -12,7 +12,7 @@ create table if not exists public.profiles (
     email               citext,
     phone               text unique,
     avatar_url          text,
-    default_currency    char(3) not null default 'USD' references public.currencies(code),
+    default_currency    char(3) not null default 'INR' references public.currencies(code),
     locale              text    not null default 'en_US',
     created_at          timestamptz not null default now(),
     updated_at          timestamptz not null default now()

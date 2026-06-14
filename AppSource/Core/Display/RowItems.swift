@@ -43,7 +43,6 @@ struct PendingInviteRowItem: Identifiable, Hashable {
 struct ExpenseRowItem: Identifiable, Hashable {
     let id: UUID
     let title: String
-    let emoji: String
     let subtitle: String
     let amount: Decimal
     let currency: String

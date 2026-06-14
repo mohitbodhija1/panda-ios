@@ -5,8 +5,7 @@
 //  Per-friend transaction history. Reachable from the Friends list when the
 //  user taps a friend tile. Shows running balance + the date-ordered ledger
 //  of expenses and settlements between the current user and that friend
-//  across every group, plus a primary "Add Expense" CTA that pre-targets the
-//  same friend (which is the action the tap previously short-circuited to).
+//  across every group.
 //
 
 import SwiftUI
@@ -15,7 +14,6 @@ struct FriendHistoryView: View {
     let friend: FriendRowItem
 
     @State private var vm: FriendHistoryViewModel
-    @State private var showAddExpense: Bool = false
     /// Active expense being edited from a tapped ledger row. Settlements
     /// are not editable — only entries with `kind == .expense` populate
     /// this binding.
@@ -23,6 +21,8 @@ struct FriendHistoryView: View {
     /// Per-row busy flag while we fetch the full `ExpenseDTO` from the
     /// row's `entryId`, so the user gets feedback on tap.
     @State private var loadingExpenseId: UUID?
+    @State private var isSettling: Bool = false
+    @State private var settlementPreview: SettlementPreview?
     @Environment(\.dismiss) private var dismiss
 
     init(friend: FriendRowItem) {
@@ -67,25 +67,44 @@ struct FriendHistoryView: View {
             .scrollDismissesKeyboardForForms()
             .refreshable { await vm.load() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                PrimaryButton(title: "Add Expense") { showAddExpense = true }
+                if !vm.isSettled {
+                    PrimaryButton(title: isSettling ? "Settling…" : "Settle Up") {
+                        prepareSettlementConfirmation()
+                    }
+                    .disabled(isSettling)
+                    .opacity(isSettling ? 0.7 : 1)
                     .padding(.horizontal, 20)
                     .padding(.top, 10)
                     .padding(.bottom, 12)
                     .background(AppColor.bgTop)
+                }
             }
         }
         .task { await vm.load() }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
-        .fullScreenCover(isPresented: $showAddExpense, onDismiss: {
-            Task { await vm.load() }
-        }) {
-            AddExpenseView(preselectedFriend: friend)
-        }
         .fullScreenCover(item: $editingExpense, onDismiss: {
             Task { await vm.load() }
         }) { expense in
             AddExpenseView(editingExpense: expense, friendHint: friend)
+        }
+        .alert(
+            settlementPreview?.message ?? "",
+            isPresented: Binding(
+                get: { settlementPreview != nil },
+                set: { isPresented in
+                    if !isPresented { settlementPreview = nil }
+                }
+            )
+        ) {
+            Button("Cancel", role: .cancel) {
+                settlementPreview = nil
+            }
+            Button("Confirm") {
+                let preview = settlementPreview
+                settlementPreview = nil
+                settleUp(preview)
+            }
         }
     }
 
@@ -100,6 +119,30 @@ struct FriendHistoryView: View {
             do {
                 let dto = try await ExpensesService.shared.fetch(id: entry.id)
                 editingExpense = dto
+            } catch {
+                vm.errorMessage = AppError.wrap(error).errorDescription
+            }
+        }
+    }
+
+    private func prepareSettlementConfirmation() {
+        guard !isSettling, vm.balance != 0 else { return }
+        settlementPreview = SettlementPreview(
+            balance: vm.balance,
+            amountText: (vm.balance < 0 ? -vm.balance : vm.balance)
+                .currencyString(code: vm.currency),
+            friendName: friend.name
+        )
+    }
+
+    private func settleUp(_ preview: SettlementPreview?) {
+        guard !isSettling, let preview else { return }
+        isSettling = true
+        Task {
+            defer { isSettling = false }
+            do {
+                try await vm.settleUp(balance: preview.balance)
+                NotificationCenter.default.post(name: .expenseDidMutate, object: nil)
             } catch {
                 vm.errorMessage = AppError.wrap(error).errorDescription
             }
@@ -255,6 +298,19 @@ struct FriendHistoryView: View {
     }
 }
 
+private struct SettlementPreview {
+    let balance: Decimal
+    let amountText: String
+    let friendName: String
+
+    var message: String {
+        if balance < 0 {
+            return "You are paying \(friendName) \(amountText). Confirm?"
+        }
+        return "\(friendName) is paying you \(amountText). Confirm?"
+    }
+}
+
 // MARK: - Row
 
 private struct FriendLedgerRow: View {
@@ -270,8 +326,9 @@ private struct FriendLedgerRow: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(AppColor.chipBlue)
                     .frame(width: 44, height: 44)
-                Text(iconText)
-                    .font(.system(size: 22))
+                Image(systemName: iconName)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(AppColor.pandaBlue)
             }
 
             VStack(alignment: .leading, spacing: 2) {
@@ -311,10 +368,8 @@ private struct FriendLedgerRow: View {
         )
     }
 
-    private var iconText: String {
-        if entry.kind == .settlement { return "✅" }
-        if let e = entry.emoji, !e.isEmpty { return e }
-        return "💸"
+    private var iconName: String {
+        entry.kind == .settlement ? "checkmark.seal.fill" : "receipt.fill"
     }
 
     private var subtitle: String {
