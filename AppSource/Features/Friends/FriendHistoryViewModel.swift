@@ -67,15 +67,16 @@ final class FriendHistoryViewModel {
         }
     }
 
-    func settleUp() async throws {
+    func settleUp(balance confirmedBalance: Decimal? = nil) async throws {
         guard let me = await SupabaseProvider.currentUserId() else {
             throw AppError.notAuthenticated
         }
-        guard balance != 0 else { return }
+        let settlementBalance = confirmedBalance ?? balance
+        guard settlementBalance != 0 else { return }
 
-        let amount = balance < 0 ? -balance : balance
-        let payerId = balance > 0 ? friend.id : me
-        let payeeId = balance > 0 ? me : friend.id
+        let amount = settlementBalance < 0 ? -settlementBalance : settlementBalance
+        let payerId = settlementBalance > 0 ? friend.id : me
+        let payeeId = settlementBalance > 0 ? me : friend.id
 
         _ = try await settlementsService.settle(
             SettleUpInput(
